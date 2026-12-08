@@ -119,7 +119,7 @@
         </div>
         <div class="ttd-box">
             Petugas Gudang,<br>
-            <div class="ttd-name">{{ $barangMasuk->user->name ?? '-' }}</div>
+            <div class="ttd-name">{{ $barangMasuk->user->username ?? '-' }}</div>
         </div>
     </div>
 </body>

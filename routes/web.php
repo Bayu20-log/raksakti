@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\BarangMasukController;
 use App\Http\Controllers\BarangKeluarController;
 use App\Http\Controllers\UserController;
@@ -59,13 +60,7 @@ Route::get('/dashboard', function () {
 Route::middleware(['auth', 'auto.logout'])->group(function () {
 
     // ---------- Home & Dashboard ----------
-    Route::get('/home', function () {
-        // Home berisi pintasan fitur gudang. Role lain langsung diarahkan ke halamannya sendiri.
-        if (strtolower(auth()->user()->role) !== 'gudang') {
-            return redirect(\App\Providers\RouteServiceProvider::redirectByRole());
-        }
-        return view('home');
-    })->name('home');
+    Route::get('/home', [HomeController::class, 'index'])->name('home');
 
     Route::get('/dashboard/superadmin', [UserController::class, 'dashboardSuperadmin'])->name('dashboard.superadmin');
     Route::get('/dashboard/gudang', [DashboardGudangController::class, 'index'])->name('dashboard.gudang');

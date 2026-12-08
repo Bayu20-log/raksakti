@@ -28,6 +28,8 @@ class Item extends Model
         'foto',
         'id_kategori',
         'id_satuan',
+        'satuan_beli',
+        'faktor_konversi',
         'stok_minimum',
          'harga_dasar',
          'user_id',

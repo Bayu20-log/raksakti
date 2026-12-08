@@ -29,7 +29,7 @@ class ForecastingService
     public int $recommendedDataPoints = 30; // di bawah ini data dianggap "tipis", tetap boleh jalan tapi diberi warning
     public int $seasonalPeriods = 7; // pola mingguan (data harian)
     public int $maxGapDays = 7;
-    public array $tujuanDikecualikan = ['Penghapusan', 'Retur']; // bukan permintaan, tidak dihitung di data historis // BARU: jarak maksimal (hari) antara data terakhir dan tanggal mulai prediksi
+    public array $tujuanDikecualikan = ['Penghapusan', 'Retur', 'Koreksi Pencatatan']; // bukan permintaan, tidak dihitung di data historis // BARU: jarak maksimal (hari) antara data terakhir dan tanggal mulai prediksi
 
     /**
      * Ambil deret waktu jumlah barang keluar harian untuk 1 item milik user login.

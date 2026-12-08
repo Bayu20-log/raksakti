@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Laporan Total Aset</title>
+    <title>Laporan Nilai Persediaan</title>
     <style>
         body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 10pt; color: #000; }
 
@@ -63,7 +63,7 @@
     </div>
     <!-- END KOP SURAT -->
     
-    <h2>Laporan Total Aset</h2>
+    <h2>Laporan Nilai Persediaan</h2>
     <p class="periode">Periode {{ $tanggalAwal }} sd {{ $tanggalAkhir }}</p>
     
     <!-- Penambahan class="table-data" agar CSS teraplikasikan -->
@@ -80,9 +80,9 @@
         </thead>
         <tbody>
             @foreach ($data as $row)
-                @if ($row['harga_beli'] === 'Total Aset')
+                @if (is_string($row['harga_beli']))
                     <tr class="total-row">
-                        <td colspan="5">Total Aset</td>
+                        <td colspan="5">{{ $row['harga_beli'] }}</td>
                         <td>Rp {{ number_format($row['jumlah_aset'], 0, ',', '.') }}</td>
                     </tr>
                 @else
@@ -91,7 +91,7 @@
                         <td>{{ $row['lokasi'] }}</td>
                         <td>{{ $row['kondisi'] }}</td>
                         <td>{{ $row['stok_akhir'] }}</td>
-                        <td>Rp {{ number_format($row['harga_beli'], 0, ',', '.') }}</td>
+                        <td>Rp {{ number_format($row['harga_beli'], fmod($row['harga_beli'], 1) == 0 ? 0 : 2, ',', '.') }}</td>
                         <td>Rp {{ number_format($row['jumlah_aset'], 0, ',', '.') }}</td>
                     </tr>
                 @endif
@@ -99,6 +99,11 @@
         </tbody>
     </table>
     
+    <p style="font-size: 8pt; color: #555; margin-top: 8px;">
+        Metode: nilai tiap baris = Stok Akhir &times; Harga Beli (rata-rata tertimbang dari batch tersisa, FEFO).
+        Kondisi Kadaluarsa dan Rusak tidak dihitung sebagai persediaan layak pakai.
+    </p>
+
     <!-- Perbaikan struktur footer agar lebih rapi -->
     <div class="kriteria-title">Berdasarkan kriteria:</div>
     <ul class="kriteria-list">

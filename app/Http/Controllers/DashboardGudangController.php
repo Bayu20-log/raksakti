@@ -16,7 +16,7 @@ class DashboardGudangController extends Controller
      * Jenis barang keluar yang BUKAN penjualan/pemakaian.
      * Tidak dihitung di Top 5 Barang Keluar & perputaran Idle Stock.
      */
-    private const KELUAR_NON_PENJUALAN = ['Penghapusan', 'Retur'];
+    private const KELUAR_NON_PENJUALAN = ['Penghapusan', 'Retur', 'Koreksi Pencatatan'];
 
     /**
      * Tabel "Segera Kadaluarsa" hanya menampilkan batch yang kadaluarsa dalam sekian hari ke depan.

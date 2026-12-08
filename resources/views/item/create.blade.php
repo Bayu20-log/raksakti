@@ -90,6 +90,21 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="satuan_beli" class="form-label">Satuan Beli <span class="text-muted fw-normal">(opsional)</span></label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="text" name="satuan_beli" id="satuan_beli" class="form-control bg-light @error('satuan_beli') is-invalid @enderror" maxlength="50" placeholder="Contoh: Karton" value="{{ old('satuan_beli') }}">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" name="faktor_konversi" id="faktor_konversi" class="form-control bg-light @error('faktor_konversi') is-invalid @enderror" min="1" step="1" inputmode="numeric" placeholder="Isi per satuan beli" aria-label="Isi per satuan beli" value="{{ old('faktor_konversi') }}">
+                        </div>
+                    </div>
+                    <div class="form-text">Isi bila barang dibeli dalam kemasan berbeda dari satuan stok. Contoh: Karton, isi 24 berarti 1 Karton = 24 satuan stok.</div>
+                    @error('satuan_beli') <div class="text-danger mt-1" style="font-size: 0.85em;">{{ $message }}</div> @enderror
+                    @error('faktor_konversi') <div class="text-danger mt-1" style="font-size: 0.85em;">{{ $message }}</div> @enderror
+                </div>
+
+                <div class="mb-3">
                     <label for="deskripsi" class="form-label">Catatan / Deskripsi</label>
                     <textarea name="deskripsi" id="deskripsi" class="form-control bg-light" rows="5" placeholder="Tambahkan catatan khusus untuk produk ini...">{{ old('deskripsi') }}</textarea>
                 </div>

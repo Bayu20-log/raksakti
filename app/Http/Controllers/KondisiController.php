@@ -21,6 +21,14 @@ class KondisiController extends Controller
         }
 
         $kondisis = $query->paginate(10);
+
+        // MD1: jumlah produk & transaksi yang memakai tiap entri (untuk dialog konfirmasi hapus)
+        $kondisis->getCollection()->transform(function ($row) {
+            $pakai = $this->hitungPemakaianMaster('kondisi', $row->id);
+            $row->jumlah_produk    = $pakai['produk'];
+            $row->jumlah_transaksi = $pakai['transaksi'];
+            return $row;
+        });
         return view('kondisi.index', compact('kondisis'));
     }
 

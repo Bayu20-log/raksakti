@@ -20,6 +20,14 @@ class SatuanController extends Controller
         }
 
         $satuans = $query->paginate(10);
+
+        // MD1: jumlah produk & transaksi yang memakai tiap entri (untuk dialog konfirmasi hapus)
+        $satuans->getCollection()->transform(function ($row) {
+            $pakai = $this->hitungPemakaianMaster('satuan', $row->id);
+            $row->jumlah_produk    = $pakai['produk'];
+            $row->jumlah_transaksi = $pakai['transaksi'];
+            return $row;
+        });
         return view('satuan.index', compact('satuans'));
     }
 

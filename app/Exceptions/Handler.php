@@ -3,6 +3,8 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -46,5 +48,38 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+    }
+
+    /**
+     * Halaman error tidak pernah menampilkan query SQL, path server, atau stack trace,
+     * kecuali APP_SHOW_DEBUG_PAGE=true (khusus lokal). Detail tetap tercatat di storage/logs.
+     */
+    protected function prepareResponse($request, Throwable $e)
+    {
+        if (!config('app.show_debug_page')) {
+            if (!$this->isHttpException($e)) {
+                $e = new HttpException(500, 'Terjadi kesalahan pada server.', $e);
+            }
+
+            return $this->toIlluminateResponse($this->renderHttpException($e), $e)->prepare($request);
+        }
+
+        return parent::prepareResponse($request, $e);
+    }
+
+    protected function prepareJsonResponse($request, Throwable $e)
+    {
+        if (config('app.show_debug_page')) {
+            return parent::prepareJsonResponse($request, $e);
+        }
+
+        $status = $this->isHttpException($e) ? $e->getStatusCode() : 500;
+
+        return new JsonResponse(
+            ['message' => $status >= 500 ? 'Terjadi kesalahan pada server.' : $e->getMessage()],
+            $status,
+            $this->isHttpException($e) ? $e->getHeaders() : [],
+            JSON_UNESCAPED_UNICODE
+        );
     }
 }

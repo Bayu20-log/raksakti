@@ -9,6 +9,7 @@ use App\Models\Satuan;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -84,6 +85,7 @@ class ItemController extends Controller
         $item->harga_dasar = $request->harga_dasar;
         $item->deskripsi   = $request->deskripsi;
         $item->user_id     = Auth::id(); 
+        $this->isiSatuanBeli($item, $request);
 
         $fotoPath = null;
         if ($request->hasFile('foto')) {
@@ -140,6 +142,7 @@ class ItemController extends Controller
         $item->id_satuan   = $request->id_satuan;
         $item->harga_dasar = $request->harga_dasar;
         $item->deskripsi   = $request->deskripsi;
+        $this->isiSatuanBeli($item, $request);
 
         $fotoBaru = null;
         if ($request->hasFile('foto')) {
@@ -217,6 +220,8 @@ class ItemController extends Controller
             'id_kategori' => 'required|exists:kategoris,id',
             'id_satuan'   => 'required|exists:satuans,id',
             'harga_dasar' => ['required', 'numeric', 'min:1', 'not_regex:/^0/'],
+            'satuan_beli'     => 'nullable|string|max:50',
+            'faktor_konversi' => 'nullable|integer|min:1|max:1000000',
             'deskripsi'   => 'nullable|string|max:500',
             'foto'        => 'nullable|image|max:2048',
         ];
@@ -236,10 +241,30 @@ class ItemController extends Controller
             'harga_dasar.numeric'   => 'Harga dasar harus berupa angka.',
             'harga_dasar.min'       => 'Harga dasar minimal 1.',
             'harga_dasar.not_regex' => 'Harga dasar tidak boleh diawali dengan angka 0.',
+            'satuan_beli.max'          => 'Satuan beli maksimal 50 karakter.',
+            'faktor_konversi.integer'  => 'Isi per satuan beli harus berupa bilangan bulat.',
+            'faktor_konversi.min'      => 'Isi per satuan beli minimal 1.',
+            'faktor_konversi.max'      => 'Isi per satuan beli terlalu besar.',
             'deskripsi.max'         => 'Catatan / deskripsi maksimal 500 karakter.',
             'foto.image'            => 'File foto harus berupa gambar.',
             'foto.max'              => 'Ukuran foto maksimal 2MB.',
         ];
+    }
+
+    /**
+     * BM2: simpan satuan beli + faktor konversi. Kalau kolomnya belum ada di database
+     * (SQL database/sql/2026_12_08_add_satuan_beli_to_items.sql belum dijalankan), dilewati
+     * supaya form produk tidak error.
+     */
+    private function isiSatuanBeli(Item $item, Request $request): void
+    {
+        if (!Schema::hasColumn('items', 'satuan_beli') || !Schema::hasColumn('items', 'faktor_konversi')) {
+            return;
+        }
+
+        $satuanBeli = trim((string) $request->satuan_beli);
+        $item->satuan_beli      = $satuanBeli !== '' ? $satuanBeli : null;
+        $item->faktor_konversi  = $satuanBeli !== '' ? max(1, (int) $request->faktor_konversi) : 1;
     }
 
     /** True kalau error 1062 (duplicate entry) berasal dari index nama_barang. */
@@ -275,7 +300,7 @@ class ItemController extends Controller
                     'jenis' => 'Masuk',
                     'jumlah' => $m->jumlah,
                     'lokasi' => $m->lokasi->nama_lokasi ?? '-',
-                    'user' => $m->user->name ?? $m->user->username ?? '-'
+                    'user' => $m->user->username ?? '-'
                 ];
             });
 
@@ -290,7 +315,7 @@ class ItemController extends Controller
                     'jenis' => 'Keluar',
                     'jumlah' => $k->jumlah_keluar,
                     'lokasi' => $k->lokasi->nama_lokasi ?? '-',
-                    'user' => $k->user->name ?? $k->user->username ?? '-'
+                    'user' => $k->user->username ?? '-'
                 ];
             });
 

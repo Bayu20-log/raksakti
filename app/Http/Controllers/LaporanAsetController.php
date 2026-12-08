@@ -31,6 +31,13 @@ class LaporanAsetController extends Controller
         $start = $this->parseDate($request->start_date, true);   // startOfDay
         $end   = $this->parseDate($request->end_date, false);    // endOfDay
 
+        // LP-15: rentang tanggal terbalik ditukar otomatis, bukan menghasilkan 0 data tanpa pesan
+        $ditukar = false;
+        if ($start && $end && $start->gt($end)) {
+            [$start, $end] = [$end->copy()->startOfDay(), $start->copy()->endOfDay()];
+            $ditukar = true;
+        }
+
 
 
 
@@ -63,7 +70,8 @@ class LaporanAsetController extends Controller
                 && (!$request->nama_barang  || stripos($row['nama_barang'], $request->nama_barang) !== false);
         })->values();
 
-        $totalAset = $filtered->sum('jumlah_aset');
+        // AS1/AS3: Nilai Persediaan = stok layak pakai saja; kadaluarsa/rusak dipisah (perlu dihapusbukukan)
+        $nilai = LaporanAsetExport::pisahNilai($filtered);
 
 
 
@@ -103,7 +111,9 @@ class LaporanAsetController extends Controller
 
         return view('aset.index', [
             'grouped'     => $paginated,   // <- sekarang paginator
-            'totalAset'   => $totalAset,
+            'nilaiPersediaan'  => $nilai['layak'],
+            'nilaiHapusbuku'   => $nilai['hapusbuku'],
+            'ditukar'     => $ditukar,
             'listLokasi'  => $listLokasi,
             'listKondisi' => $listKondisi,
             'start'       => $request->start_date,

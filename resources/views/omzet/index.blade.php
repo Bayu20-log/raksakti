@@ -30,7 +30,7 @@
 
 <div class="container-laporan mb-5">     
     <div class="header">         
-        <h4 class="fw-bold" style="color: #1e293b;">Omzet Penjualan</h4>     
+        <h4 class="fw-bold" style="color: #1e293b;">Estimasi Omzet Penjualan</h4>     
     </div>     
     
     {{-- Search bar + tombol filter --}}     
@@ -42,6 +42,7 @@
             @if(request('end_date'))<input type="hidden" name="end_date" value="{{ request('end_date') }}">@endif
             @if(request('lokasi'))<input type="hidden" name="lokasi" value="{{ request('lokasi') }}">@endif
             @if(request('kondisi'))<input type="hidden" name="kondisi" value="{{ request('kondisi') }}">@endif
+            @if(request('periode'))<input type="hidden" name="periode" value="{{ request('periode') }}">@endif
         </form>
         <button type="button" class="filter-icon-btn" data-bs-toggle="offcanvas" data-bs-target="#filterOmzet" title="Filter">
             <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3h9.05Zm-4.9 5a2.5 2.5 0 0 1 4.9 0H16v1H9.05a2.5 2.5 0 0 1-4.9 0H0V8h4.15Zm.9.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0ZM.5 12a2.5 2.5 0 0 1 4.9 0H16v1H5.4a2.5 2.5 0 0 1-4.9 0H0v-1h.5Z"/></svg>
@@ -52,7 +53,7 @@
     {{-- Panel filter bottom-sheet (khusus HP) --}}
     <div class="offcanvas offcanvas-bottom offcanvas-filter" tabindex="-1" id="filterOmzet" style="height:auto; max-height:85vh; border-radius:20px 20px 0 0;">
         <div class="offcanvas-header">
-            <h5 class="offcanvas-title">Filter Omzet Penjualan</h5>
+            <h5 class="offcanvas-title">Filter Estimasi Omzet</h5>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
         </div>
         <form method="GET" class="d-flex flex-column">
@@ -89,6 +90,28 @@
         $totalOmzetItems = $data instanceof \Illuminate\Pagination\LengthAwarePaginator ? $data->total() : collect($data)->count();
     @endphp
 
+    {{-- OM1: jelaskan bahwa angka ini estimasi. OM2/LP-15: periode yang dipakai + info rentang tanggal ditukar --}}
+    @if($periode['ditukar'])
+        <div class="alert alert-warning py-2" role="alert">
+            Tanggal mulai lebih besar dari tanggal selesai, jadi keduanya ditukar otomatis.
+        </div>
+    @endif
+    <div class="alert alert-light border py-2 mb-3" style="font-size: 0.9em;">
+        <div>
+            <strong>Periode:</strong> {{ $labelPeriode }}
+            @if($periode['bawaan'])
+                (bawaan {{ \App\Services\OmzetService::PERIODE_BAWAAN_HARI }} hari terakhir) &middot;
+                <a href="{{ route('omzet.index', array_merge(request()->except('page'), ['periode' => 'semua'])) }}">Tampilkan semua periode</a>
+            @elseif($periode['semua'])
+                &middot; <a href="{{ route('omzet.index', request()->except('page', 'periode')) }}">Kembali ke {{ \App\Services\OmzetService::PERIODE_BAWAAN_HARI }} hari terakhir</a>
+            @endif
+        </div>
+        <div class="text-muted">
+            Angka ini adalah estimasi nilai penjualan (jumlah keluar &times; harga jual), bukan omzet dari kasir.
+            Laba = omzet &minus; HPP, dengan HPP dari harga dasar produk. Data kasir (POS) belum terhubung.
+        </div>
+    </div>
+
     {{-- Ringkasan jumlah transaksi + tombol Ekspor --}}
     <div class="report-count-row">
         <div class="rc-text"><strong>{{ $totalOmzetItems }}</strong> transaksi</div>
@@ -110,8 +133,13 @@
     {{-- Ringkasan Total Omzet --}}
     @if(count($data) > 0)
     <div class="report-summary-card mb-4">
-        <div class="rsc-label">Total Omzet Keseluruhan</div>
-        <div class="rsc-value">Rp {{ number_format($total_omzet, 0, ',', '.') }}</div>
+        <div class="rsc-label">Total Estimasi Omzet</div>
+        <div class="rsc-value">Rp {{ number_format($total['omzet'], 0, ',', '.') }}</div>
+        <div class="mt-2" style="font-size: 0.85em; opacity: 0.9;">
+            HPP Rp {{ number_format($total['hpp'], 0, ',', '.') }} &middot;
+            Laba Rp {{ number_format($total['laba'], 0, ',', '.') }} &middot;
+            Margin {{ number_format($total['margin'], 1, ',', '.') }}%
+        </div>
     </div>
     @endif
 
@@ -135,7 +163,9 @@
                     <th><a href="{{ sortUrlBlade('kondisi') }}">Kondisi</a></th>                     
                     <th><a href="{{ sortUrlBlade('jumlah_keluar') }}">Jml Keluar</a></th>                     
                     <th><a href="{{ sortUrlBlade('harga_jual') }}">Harga Jual</a></th>                     
-                    <th><a href="{{ sortUrlBlade('omzet_item') }}">Omzet</a></th>                 
+                    <th><a href="{{ sortUrlBlade('omzet_item') }}">Est. Omzet</a></th>
+                    <th><a href="{{ sortUrlBlade('laba') }}">Laba</a></th>
+                    <th><a href="{{ sortUrlBlade('margin') }}">Margin</a></th>                 
                 </tr>             
             </thead>             
             <tbody>                 
@@ -150,10 +180,12 @@
                         <td>{{ $item['kondisi'] }}</td>                         
                         <td class="text-danger fw-bold">{{ $item['jumlah_keluar'] }}</td>                         
                         <td>Rp {{ number_format($item['harga_jual'], 0, ',', '.') }}</td>                         
-                        <td class="fw-bold text-success">Rp {{ number_format($item['omzet_item'], 0, ',', '.') }}</td>                     
+                        <td class="fw-bold text-success">Rp {{ number_format($item['omzet_item'], 0, ',', '.') }}</td>
+                        <td class="fw-bold {{ $item['laba'] < 0 ? 'text-danger' : 'text-dark' }}">Rp {{ number_format($item['laba'], 0, ',', '.') }}</td>
+                        <td>{{ number_format($item['margin'], 1, ',', '.') }}%</td>                     
                     </tr>                 
                 @empty                     
-                    <tr><td colspan="8" class="text-center py-5 text-muted fw-medium"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="mb-2" style="color: #cbd5e1;" viewBox="0 0 16 16"><path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h3.982a2 2 0 0 1 1.992 2.181l-.637 7A2 2 0 0 1 13.174 14H2.826a2 2 0 0 1-1.991-1.819l-.637-7a1.99 1.99 0 0 1 .342-1.31zM2.19 4a1 1 0 0 0-.996 1.09l.637 7a1 1 0 0 0 .995.91h10.348a1 1 0 0 0 .995-.91l.637-7A1 1 0 0 0 13.81 4H2.19zm4.69-1.707A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981l.006.139C1.72 3.042 1.95 3 2.19 3h5.396l-.707-.707z"/></svg><br>Data laporan omzet belum tersedia.</td></tr>                 
+                    <tr><td colspan="10" class="text-center py-5 text-muted fw-medium"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="mb-2" style="color: #cbd5e1;" viewBox="0 0 16 16"><path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h3.982a2 2 0 0 1 1.992 2.181l-.637 7A2 2 0 0 1 13.174 14H2.826a2 2 0 0 1-1.991-1.819l-.637-7a1.99 1.99 0 0 1 .342-1.31zM2.19 4a1 1 0 0 0-.996 1.09l.637 7a1 1 0 0 0 .995.91h10.348a1 1 0 0 0 .995-.91l.637-7A1 1 0 0 0 13.81 4H2.19zm4.69-1.707A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981l.006.139C1.72 3.042 1.95 3 2.19 3h5.396l-.707-.707z"/></svg><br>Data laporan omzet belum tersedia.</td></tr>                 
                 @endforelse                                  
             </tbody>         
         </table>     
@@ -179,8 +211,12 @@
                         <div class="stat-value" style="color:#1e293b; font-size:13.5px;">Rp {{ number_format($item['harga_jual'], 0, ',', '.') }}</div>
                     </div>
                     <div>
-                        <div class="stat-label">Omzet</div>
+                        <div class="stat-label">Est. Omzet</div>
                         <div class="stat-value" style="color:#16a34a; font-size:13.5px;">Rp {{ number_format($item['omzet_item'], 0, ',', '.') }}</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">Laba ({{ number_format($item['margin'], 1, ',', '.') }}%)</div>
+                        <div class="stat-value" style="color:{{ $item['laba'] < 0 ? '#dc2626' : '#1e293b' }}; font-size:13.5px;">Rp {{ number_format($item['laba'], 0, ',', '.') }}</div>
                     </div>
                 </div>
             </div>

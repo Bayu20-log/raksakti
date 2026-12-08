@@ -21,6 +21,14 @@ class KategoriController extends Controller
         }
 
         $kategoris = $query->paginate(10);
+
+        // MD1: jumlah produk & transaksi yang memakai tiap entri (untuk dialog konfirmasi hapus)
+        $kategoris->getCollection()->transform(function ($row) {
+            $pakai = $this->hitungPemakaianMaster('kategori', $row->id);
+            $row->jumlah_produk    = $pakai['produk'];
+            $row->jumlah_transaksi = $pakai['transaksi'];
+            return $row;
+        });
         return view('kategori.index', compact('kategoris'));
     }
 

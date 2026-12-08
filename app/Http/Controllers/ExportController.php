@@ -36,95 +36,8 @@ class ExportController extends Controller
             $lokasiNama  = $lokasiModel ? $lokasiModel->nama_lokasi : null;
         }
 
-        $barangMasuk = BarangMasuk::with(['item', 'lokasi', 'user'])
-            ->where('user_id', $user->id)
-            ->get()
-            ->filter(function ($bm) use ($nama, $kode, $lokasiId) {
-                return (!$nama || str_contains(strtolower($bm->item->nama_barang), strtolower($nama))) &&
-                       (!$kode || str_contains(strtolower($bm->item->kode_barang), strtolower($kode))) &&
-                       (!$lokasiId || ($bm->lokasi && $bm->lokasi->id == $lokasiId));
-            })
-            ->map(function ($bm) {
-                return collect([
-                    'kode_barang' => $bm->item->kode_barang,
-                    'nama_barang' => $bm->item->nama_barang,
-                    'lokasi'      => $bm->lokasi->nama_lokasi ?? '-',
-                    'kondisi'     => $bm->kondisi ?? 'Baik',
-                    'username'    => $bm->user->username ?? '-',
-                    'jenis'       => 'Masuk',
-                    'jumlah'      => $bm->jumlah,
-                    'tanggal'     => $bm->tanggal_masuk,
-                    'lokasi_id'   => $bm->lokasi->id ?? null,
-                    'waktu'       => strtotime((string) $bm->tanggal_masuk) ?: 0,
-                ]);
-            });
-
-        $barangKeluar = BarangKeluar::with(['item', 'lokasi', 'user'])
-            ->where('user_id', $user->id)
-            ->get()
-            ->filter(function ($bk) use ($nama, $kode, $lokasiId) {
-                return (!$nama || str_contains(strtolower($bk->item->nama_barang), strtolower($nama))) &&
-                       (!$kode || str_contains(strtolower($bk->item->kode_barang), strtolower($kode))) &&
-                       (!$lokasiId || ($bk->lokasi && $bk->lokasi->id == $lokasiId));
-            })
-            ->map(function ($bk) {
-                return collect([
-                    'kode_barang' => $bk->item->kode_barang,
-                    'nama_barang' => $bk->item->nama_barang,
-                    'lokasi'      => $bk->lokasi->nama_lokasi ?? '-',
-                    'kondisi'     => $bk->kondisi ?? 'Baik',
-                    'username'    => $bk->user->username ?? '-',
-                    'jenis'       => 'Keluar',
-                    'jumlah'      => $bk->jumlah_keluar,
-                    'tanggal'     => $bk->tanggal_keluar,
-                    'lokasi_id'   => $bk->lokasi->id ?? null,
-                    'waktu'       => strtotime((string) $bk->tanggal_keluar) ?: 0,
-                ]);
-            });
-
-        $merged = $barangMasuk->merge($barangKeluar);
-
-        $grouped = $merged->groupBy(function ($row) {
-            return $row['kode_barang'] . '|' . $row['lokasi'] . '|' . $row['kondisi'] . '|' . $row['username'];
-        });
-
-        // Status stok diambil dari sistem threshold adaptif agar sama dengan halaman web
-        $thresholdService = app(\App\Services\AdaptiveThresholdService::class);
-        $statusPerBarang  = [];
-        $ambilStatus      = function (string $kodeBarang) use ($thresholdService, &$statusPerBarang) {
-            if (!isset($statusPerBarang[$kodeBarang])) {
-                $statusPerBarang[$kodeBarang] = strtoupper($thresholdService->classifyStatus($kodeBarang));
-            }
-            return $statusPerBarang[$kodeBarang];
-        };
-
-        $data = $grouped->map(function ($rows) use ($ambilStatus) {
-            $rows = collect($rows);
-            $kodeBarang = (string) $rows->first()['kode_barang'];
-            return [
-                'kode_barang'    => $kodeBarang,
-                'nama_barang'    => $rows->first()['nama_barang'],
-                'lokasi'         => $rows->first()['lokasi'],
-                'total_masuk'    => $rows->where('jenis', 'Masuk')->sum('jumlah'),
-                'total_keluar'   => $rows->where('jenis', 'Keluar')->sum('jumlah'),
-                'stok_akhir'     => $rows->where('jenis', 'Masuk')->sum('jumlah') - $rows->where('jenis', 'Keluar')->sum('jumlah'),
-                'status'         => $ambilStatus($kodeBarang),
-                'kondisi'        => $rows->first()['kondisi'],
-                'username'       => $rows->first()['username'],
-                'lokasi_id'      => $rows->first()['lokasi_id'],
-                'terakhir_input' => $rows->max('waktu'),
-            ];
-        })->values();
-
-        // Batas Rendah (ROP) per barang dari threshold adaptif
-        $batasRendah = DB::table('stock_thresholds')
-            ->whereIn('item_id', $data->pluck('kode_barang')->unique()->all())
-            ->pluck('low_threshold', 'item_id');
-
-        $data = $data->map(function ($item) use ($batasRendah) {
-            $item['batas_rendah'] = (float) ($batasRendah[$item['kode_barang']] ?? 0);
-            return $item;
-        });
+        // Data stok dari service yang sama dengan halaman web (semua produk, termasuk stok 0)
+        $data = app(\App\Services\LaporanStokService::class)->bangun((int) $user->id, $nama, $kode, $lokasiId);
 
         // Terapkan filter "perlu_tindakan" atau filter status jika dipilih di web
         if ($filterAktif) {
@@ -138,7 +51,7 @@ class ExportController extends Controller
         $data = $this->urutkanLaporanStok($data, $request);
 
         // Ambil periode
-        $tanggalAwal  = $merged->min('tanggal') ?? now();
+        $tanggalAwal  = \App\Models\BarangMasuk::where('user_id', $user->id)->min('tanggal_masuk') ?? now();
         $tanggalAkhir = now();
         $tanggalCetak = now()->format('d/m/Y H:i:s');
 
@@ -173,81 +86,7 @@ class ExportController extends Controller
         }
         $filterAktif = $request->get('filter') === 'perlu_tindakan';
 
-        $barangMasuk = BarangMasuk::with(['item', 'lokasi', 'user'])
-            ->where('user_id', $userId)
-            ->get()
-            ->filter(function ($bm) use ($nama, $kode, $lokasiId) {
-                return (!$nama || str_contains(strtolower($bm->item->nama_barang), strtolower($nama))) &&
-                       (!$kode || str_contains(strtolower($bm->item->kode_barang), strtolower($kode))) &&
-                       (!$lokasiId || ($bm->lokasi && $bm->lokasi->id == $lokasiId));
-            })
-            ->map(function ($bm) {
-                return collect([
-                    'kode_barang' => $bm->item->kode_barang,
-                    'nama_barang' => $bm->item->nama_barang,
-                    'lokasi'      => $bm->lokasi->nama_lokasi ?? '-',
-                    'kondisi'     => $bm->kondisi ?? 'Baik',
-                    'username'    => $bm->user->username ?? '-',
-                    'jenis'       => 'Masuk',
-                    'jumlah'      => $bm->jumlah,
-                    'lokasi_id'   => $bm->lokasi->id ?? null,
-                    'waktu'       => strtotime((string) $bm->tanggal_masuk) ?: 0,
-                ]);
-            });
-
-        $barangKeluar = BarangKeluar::with(['item', 'lokasi', 'user'])
-            ->where('user_id', $userId)
-            ->get()
-            ->filter(function ($bk) use ($nama, $kode, $lokasiId) {
-                return (!$nama || str_contains(strtolower($bk->item->nama_barang), strtolower($nama))) &&
-                       (!$kode || str_contains(strtolower($bk->item->kode_barang), strtolower($kode))) &&
-                       (!$lokasiId || ($bk->lokasi && $bk->lokasi->id == $lokasiId));
-            })
-            ->map(function ($bk) {
-                return collect([
-                    'kode_barang' => $bk->item->kode_barang,
-                    'nama_barang' => $bk->item->nama_barang,
-                    'lokasi'      => $bk->lokasi->nama_lokasi ?? '-',
-                    'kondisi'     => $bk->kondisi ?? 'Baik',
-                    'username'    => $bk->user->username ?? '-',
-                    'jenis'       => 'Keluar',
-                    'jumlah'      => $bk->jumlah_keluar,
-                    'lokasi_id'   => $bk->lokasi->id ?? null,
-                    'waktu'       => strtotime((string) $bk->tanggal_keluar) ?: 0,
-                ]);
-            });
-
-        $merged = $barangMasuk->merge($barangKeluar);
-
-        $grouped = $merged->groupBy(function ($row) {
-            return $row['kode_barang'] . '|' . $row['lokasi'] . '|' . $row['kondisi'] . '|' . $row['username'];
-        });
-
-        $thresholdService = app(\App\Services\AdaptiveThresholdService::class);
-        $statusPerBarang  = [];
-        $ambilStatus      = function (string $kodeBarang) use ($thresholdService, &$statusPerBarang) {
-            if (!isset($statusPerBarang[$kodeBarang])) {
-                $statusPerBarang[$kodeBarang] = strtoupper($thresholdService->classifyStatus($kodeBarang));
-            }
-            return $statusPerBarang[$kodeBarang];
-        };
-
-        $data = $grouped->map(function ($rows) use ($ambilStatus) {
-            $rows = collect($rows);
-            $kodeBarang = (string) $rows->first()['kode_barang'];
-            return [
-                'kode_barang'    => $kodeBarang,
-                'nama_barang'    => $rows->first()['nama_barang'],
-                'lokasi'         => $rows->first()['lokasi'],
-                'total_masuk'    => $rows->where('jenis', 'Masuk')->sum('jumlah'),
-                'total_keluar'   => $rows->where('jenis', 'Keluar')->sum('jumlah'),
-                'stok_akhir'     => $rows->where('jenis', 'Masuk')->sum('jumlah') - $rows->where('jenis', 'Keluar')->sum('jumlah'),
-                'status'         => $ambilStatus($kodeBarang),
-                'username'       => $rows->first()['username'],
-                'lokasi_id'      => $rows->first()['lokasi_id'],
-                'terakhir_input' => $rows->max('waktu'),
-            ];
-        })->values();
+        $data = app(\App\Services\LaporanStokService::class)->bangun((int) $userId, $nama, $kode, $lokasiId);
 
         if ($filterAktif) {
             $data = $data->filter(fn ($item) => $item['status'] !== 'AMAN')->values();
@@ -259,18 +98,20 @@ class ExportController extends Controller
         // Urutkan sama persis dengan tampilan web, lalu sisakan hanya kolom yang ada di heading Excel
         $data = $this->urutkanLaporanStok($data, $request)
             ->map(fn ($row) => [
-                'kode_barang'  => $row['kode_barang'],
-                'nama_barang'  => $row['nama_barang'],
-                'lokasi'       => $row['lokasi'],
-                'total_masuk'  => $row['total_masuk'],
-                'total_keluar' => $row['total_keluar'],
-                'stok_akhir'   => $row['stok_akhir'],
-                'status'       => $row['status'],
-                'username'     => $row['username'],
+                'kode_barang'       => $row['kode_barang'],
+                'nama_barang'       => $row['nama_barang'],
+                'satuan'            => $row['satuan'],
+                'lokasi'            => $row['lokasi'],
+                'kondisi'           => $row['kondisi'],
+                'total_masuk'       => $row['total_masuk'],
+                'total_keluar'      => $row['total_keluar'],
+                'stok_akhir'        => $row['stok_akhir'],
+                'stok_total_barang' => $row['stok_total_barang'],
+                'status'            => $row['status'],
             ])
             ->values();
 
-        return Excel::download(new \App\Exports\ArrayExport($data->toArray()), 'laporan_stok_barang.xlsx');
+        return Excel::download(new \App\Exports\ArrayExport($data->toArray(), ['Kode Barang', 'Nama Barang', 'Satuan', 'Lokasi', 'Kondisi', 'Total Masuk', 'Total Keluar', 'Stok Akhir', 'Total Stok Barang (semua lokasi)', 'Status']), 'laporan_stok_barang.xlsx');
     }
 
     /**
@@ -411,64 +252,22 @@ class ExportController extends Controller
 
     public function exportOmzetPdf(Request $request)
     {
-        $user   = auth()->user();
-        $userId = $user->id;
+        $user    = auth()->user();
+        $layanan = app(\App\Services\OmzetService::class);
+        $hasil   = $layanan->ambil((int) $user->id, $request);
+        $periode = $hasil['periode'];
 
-        $query = \App\Models\BarangKeluar::with(['item', 'lokasi', 'kondisi'])
-            ->where('user_id', $userId);
-           
-        if ($request->filled('lokasi')) {
-            $query->where('id_lokasi', $request->lokasi);
-        }
-       
-        if ($request->filled('kondisi')) {
-            $query->where('id_kondisi', $request->kondisi);
-        }
+        $data  = $hasil['rows']->sortByDesc('tanggal')->values();
+        $total = $layanan->total($data);
 
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->whereHas('item', fn($q) =>
-                $q->where('nama_barang', 'like', "%{$search}%")
-                  ->orWhere('kode_barang', 'like', "%{$search}%")
-            );
-        }
-
-        $startDate = $request->start_date;
-        $endDate   = $request->end_date;
-
-        if ($request->filled('start_date') && $request->filled('end_date')) {
-            $query->whereBetween('tanggal_keluar', [$startDate, $endDate]);
-        }
-
-        $data = $query->get()->map(function ($item) {
-            $omzet = $item->jumlah_keluar * $item->harga_jual;
-            return [
-                'tanggal'       => $item->tanggal_keluar,
-                'nama_barang'   => optional($item->item)->nama_barang ?? '-',
-                'lokasi'        => optional($item->lokasi)->nama_lokasi ?? '-',
-                'kondisi'       => optional($item->kondisi)->nama_kondisi ?? '-',
-                'jumlah_keluar' => $item->jumlah_keluar,
-                'harga_jual'    => $item->harga_jual,
-                'omzet_item'    => $omzet,
-            ];
-        });
-
-        $total_omzet = $data->sum('omzet_item');
-
-        if ($request->filled('start_date')) {
-            $tanggalMulai = Carbon::parse($request->start_date)->format('d/m/Y');
+        if ($periode['semua']) {
+            $tanggalMulai   = $data->min('tanggal') ? Carbon::parse($data->min('tanggal'))->format('d/m/Y') : now('Asia/Makassar')->format('d/m/Y');
+            $tanggalSelesai = $data->max('tanggal') ? Carbon::parse($data->max('tanggal'))->format('d/m/Y') : now('Asia/Makassar')->format('d/m/Y');
         } else {
-            $minTanggal   = $data->min('tanggal');
-            $tanggalMulai = $minTanggal ? Carbon::parse($minTanggal)->format('d/m/Y') : now('Asia/Makassar')->format('d/m/Y');
+            $tanggalMulai   = $periode['mulai']->format('d/m/Y');
+            $tanggalSelesai = $periode['selesai']->format('d/m/Y');
         }
 
-        if ($request->filled('end_date')) {
-            $tanggalSelesai = Carbon::parse($request->end_date)->format('d/m/Y');
-        } else {
-            $maxTanggal     = $data->max('tanggal');
-            $tanggalSelesai = $maxTanggal ? Carbon::parse($maxTanggal)->format('d/m/Y') : now('Asia/Makassar')->format('d/m/Y');
-        }
-       
         $filters = [
             'Tanggal Mulai'   => $tanggalMulai,
             'Tanggal Selesai' => $tanggalSelesai,
@@ -479,45 +278,20 @@ class ExportController extends Controller
 
         return \Barryvdh\DomPDF\Facade\Pdf::loadView('omzet.print', [
             'data'         => $data,
-            'total_omzet'  => $total_omzet,
+            'total_omzet'  => $total['omzet'],
+            'total'        => $total,
             'username'     => $user->username,
-            'nama'         => auth()->user()->name,
+            'nama'         => $user->name,
             'tanggalCetak' => now('Asia/Makassar')->format('d/m/Y H:i:s'),
             'tanggalAwal'  => $tanggalMulai,
             'tanggalAkhir' => $tanggalSelesai,
             'filters'      => $filters,
-        ])->stream('laporan_omzet.pdf');
+        ])->stream('laporan_estimasi_omzet.pdf');
     }
 
     public function exportOmzetExcel(Request $request)
     {
-        $data = \App\Models\BarangKeluar::with(['item', 'lokasi', 'kondisi'])
-            ->when($request->lokasi, fn($q) => $q->where('id_lokasi', $request->lokasi))
-            ->when($request->kondisi, fn($q) => $q->where('id_kondisi', $request->kondisi))
-            ->when($request->filled('search'), fn($q) =>
-                $q->whereHas('item', fn($q2) =>
-                    $q2->where('nama_barang', 'like', "%{$request->search}%")
-                       ->orWhere('kode_barang', 'like', "%{$request->search}%")
-                )
-            )
-            ->when($request->filled('start_date') && $request->filled('end_date'), fn($q) =>
-                $q->whereBetween('tanggal_keluar', [$request->start_date, $request->end_date])
-            )
-            ->get()
-            ->map(function ($row, $i) {
-                return [
-                    'No'            => $i + 1,
-                    'Nama Barang'   => $row->item->nama_barang ?? '-',
-                    'Tanggal'       => $row->tanggal_keluar,
-                    'Lokasi'        => $row->lokasi->nama_lokasi ?? '-',
-                    'Kondisi'       => $row->kondisi->nama_kondisi ?? '-',
-                    'Jumlah Keluar' => $row->jumlah_keluar,
-                    'Harga Jual'    => $row->harga_jual,
-                    'Omzet'         => $row->jumlah_keluar * $row->harga_jual,
-                ];
-            });
-
-        return Excel::download(new OmzetExport($request), 'laporan_omzet.xlsx');
+        return Excel::download(new OmzetExport($request), 'laporan_estimasi_omzet.xlsx');
     }
 
     public function exportAsetExcel(Request $request)

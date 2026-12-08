@@ -80,12 +80,14 @@
         <thead>
             <tr>
                 <th style="width: 9%;">Kode</th>
-                <th style="width: 26%;">Nama Produk</th>
-                <th style="width: 15%;">Lokasi</th>
-                <th style="width: 11%;">Masuk</th>
-                <th style="width: 11%;">Keluar</th>
-                <th style="width: 14%;">Stok Akhir</th>
-                <th style="width: 14%;">Status</th>
+                <th style="width: 22%;">Nama Produk</th>
+                <th style="width: 8%;">Satuan</th>
+                <th style="width: 13%;">Lokasi</th>
+                <th style="width: 9%;">Kondisi</th>
+                <th style="width: 10%;">Masuk</th>
+                <th style="width: 10%;">Keluar</th>
+                <th style="width: 15%;">Stok Akhir</th>
+                <th style="width: 13%;">Status</th>
             </tr>
         </thead>
         <tbody>
@@ -102,13 +104,18 @@
                     <tr>
                         <td>{{ $item['kode_barang'] }}</td>
                         <td class="text-left"><strong>{{ $item['nama_barang'] }}</strong></td>
+                        <td>{{ $item['satuan'] ?? '-' }}</td>
                         <td>{{ $namaLokasi }}</td>
+                        <td>{{ $item['kondisi'] ?? '-' }}</td>
                         <td style="color: #000; font-weight: bold;">+{{ number_format($item['total_masuk']) }}</td>
                         <td style="color: #f97316; font-weight: bold;">-{{ number_format($item['total_keluar']) }}</td>
                         <td style="font-weight: bold; font-size: 11pt;">
                             {{ number_format($item['stok_akhir']) }}
                             @if($batas > 0)
                                 <div style="font-size: 7.5pt; font-weight: normal; color: #555;">batas {{ number_format($batas) }}</div>
+                            @endif
+                            @if(($item['jumlah_baris'] ?? 1) > 1)
+                                <div style="font-size: 7.5pt; font-weight: normal; color: #555;">total produk {{ number_format($item['stok_total_barang']) }}</div>
                             @endif
                         </td>
                         <td>

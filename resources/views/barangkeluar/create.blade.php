@@ -160,7 +160,7 @@
                     <label for="catatan" class="form-label">Catatan Pengeluaran <span class="text-danger">*</span></label>
                     <select name="catatan" id="catatan" class="form-select bg-light" required>
                         <option value="" disabled {{ old('catatan') ? '' : 'selected' }}>-- Pilih Tujuan --</option>
-                        @foreach(['Penerimaan Penjualan', 'Penghapusan', 'Retur'] as $opsiCatatan)
+                        @foreach(['Penerimaan Penjualan', 'Penghapusan', 'Retur', 'Koreksi Pencatatan'] as $opsiCatatan)
                             <option value="{{ $opsiCatatan }}" {{ old('catatan') === $opsiCatatan ? 'selected' : '' }}>{{ $opsiCatatan }}</option>
                         @endforeach
                     </select>
@@ -330,7 +330,7 @@ function tampilkanStatusFefo(data) {
 
   const kadaluarsa = num(data.stok_kadaluarsa);
   const segera     = num(data.stok_segera_kadaluarsa) > 0 && data.tanggal_segera_kadaluarsa && data.hari_menuju_kadaluarsa != null;
-  const pemusnahan = ['Penghapusan', 'Retur'].includes(document.getElementById('catatan').value);
+  const pemusnahan = ['Penghapusan', 'Retur', 'Koreksi Pencatatan'].includes(document.getElementById('catatan').value);
 
   // Kalimat "segera kadaluarsa" (dipakai di status kuning, dan sebagai baris kedua di status merah)
   let kalimatSegera = '';
@@ -386,7 +386,7 @@ function tampilkanRincianBatch() {
     return isNaN(d) ? s : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   };
   const esc        = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const pemusnahan = ['Penghapusan', 'Retur'].includes(document.getElementById('catatan').value);
+  const pemusnahan = ['Penghapusan', 'Retur', 'Koreksi Pencatatan'].includes(document.getElementById('catatan').value);
   const jumlah     = num(document.getElementById('jumlah_keluar').value);
   let kebutuhan    = jumlah;
 
@@ -532,7 +532,7 @@ function validateKadaluarsa() {
   const satuan         = satuanBarang();
   const fmt            = n => num(n).toLocaleString('id-ID');
 
-  const penjualan  = catatan !== '' && !['Penghapusan', 'Retur'].includes(catatan);
+  const penjualan  = catatan !== '' && !['Penghapusan', 'Retur', 'Koreksi Pencatatan'].includes(catatan);
   const melebihi   = penjualan && stokKadaluarsa > 0 && jumlah > stokLayak && jumlah <= num(stokEl.value);
 
   peringatan.innerHTML = melebihi
@@ -673,7 +673,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (hargaJual.validity.badInput) pesan = "Harga jual harus berupa angka.";
     } else {
       const n = Number(raw);
-      const isPemusnahanAtauRetur = ['Penghapusan', 'Retur'].includes(catatan);
+      const isPemusnahanAtauRetur = ['Penghapusan', 'Retur', 'Koreksi Pencatatan'].includes(catatan);
 
       if (isNaN(n)) {
         pesan = "Harga jual harus berupa angka.";

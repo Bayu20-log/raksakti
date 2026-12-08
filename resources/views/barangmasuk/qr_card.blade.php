@@ -89,7 +89,7 @@
                     </div>
                     <div class="col-sm-6">
                         <div class="detail-label">Dicatat Oleh (Petugas)</div>
-                        <div class="detail-value">{{ $barangMasuk->user->name ?? '-' }}</div>
+                        <div class="detail-value">{{ $barangMasuk->user->username ?? '-' }}</div>
                     </div>
                 </div>
                 

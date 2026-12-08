@@ -43,122 +43,9 @@ class LaporanController extends Controller
 
 
 
-        // Barang Masuk milik user login
-        $barangMasuk = BarangMasuk::with(['item', 'lokasi', 'user'])
-            ->where('user_id', $userId)
-            ->get()
-            ->filter(function ($bm) use ($nama, $kode, $lokasi) {
-                return (!$nama || str_contains(strtolower($bm->item->nama_barang), strtolower($nama)))
-                    && (!$kode || str_contains(strtolower($bm->item->kode_barang), strtolower($kode)))
-                    && (!$lokasi || $bm->lokasi?->id == $lokasi);
-            })
-            ->map(function ($bm) {
-                return collect([
-                    'kode_barang' => $bm->item->kode_barang,
-                    'nama_barang' => $bm->item->nama_barang,
-                    'harga_dasar' => $bm->item->harga_dasar ?? 0,
-                    'stok_minimum'=> $bm->item->stok_minimum ?? 0,
-                    'lokasi'      => [
-                        'id' => $bm->lokasi->id ?? null,
-                        'nama_lokasi' => $bm->lokasi->nama_lokasi ?? '-',
-                    ],
-                    'kondisi'     => $bm->kondisi ?? 'Baik',
-                    'username'    => $bm->user->username ?? '-',
-                    'jenis'       => 'Masuk',
-                    'jumlah'      => $bm->jumlah,
-                    'waktu'       => strtotime((string) $bm->tanggal_masuk) ?: 0,
-                ]);
-            });
-
-
-
-
-        // Barang Keluar milik user login
-        $barangKeluar = BarangKeluar::with(['item', 'lokasi', 'user'])
-            ->where('user_id', $userId)
-            ->get()
-            ->filter(function ($bk) use ($nama, $kode, $lokasi) {
-                return (!$nama || str_contains(strtolower($bk->item->nama_barang), strtolower($nama)))
-                    && (!$kode || str_contains(strtolower($bk->item->kode_barang), strtolower($kode)))
-                    && (!$lokasi || $bk->lokasi?->id == $lokasi);
-            })
-            ->map(function ($bk) {
-                return collect([
-                    'kode_barang' => $bk->item->kode_barang,
-                    'nama_barang' => $bk->item->nama_barang,
-                    'harga_dasar' => $bk->item->harga_dasar ?? 0,
-                    'stok_minimum'=> $bk->item->stok_minimum ?? 0,
-                    'lokasi'      => [
-                        'id' => $bk->lokasi->id ?? null,
-                        'nama_lokasi' => $bk->lokasi->nama_lokasi ?? '-',
-                    ],
-                    'kondisi'     => $bk->kondisi ?? 'Baik',
-                    'username'    => $bk->user->username ?? '-',
-                    'jenis'       => 'Keluar',
-                    'jumlah'      => $bk->jumlah_keluar,
-                    'waktu'       => strtotime((string) $bk->tanggal_keluar) ?: 0,
-                ]);
-            });
-
-
-
-
-        // Gabungkan dan kelompokkan
-        $merged = $barangMasuk->merge($barangKeluar);
-
-
-
-
-        $grouped = $merged->groupBy(function ($row) {
-            return $row['kode_barang'] . '|' . ($row['lokasi']['nama_lokasi'] ?? '-') . '|' . $row['kondisi'] . '|' . $row['username'];
-        });
-
-
-
-
-        // Status stok diambil dari sistem threshold adaptif (modul Ratih), supaya
-        // status di Laporan sama dengan di Notifikasi & Dashboard.
-        // Disimpan per kode barang supaya tiap barang cukup dihitung sekali.
-        $thresholdService = app(\App\Services\AdaptiveThresholdService::class);
-        $statusPerBarang = [];
-        $ambilStatus = function (string $kode) use ($thresholdService, &$statusPerBarang) {
-            if (!isset($statusPerBarang[$kode])) {
-                $statusPerBarang[$kode] = strtoupper($thresholdService->classifyStatus($kode));
-            }
-            return $statusPerBarang[$kode];
-        };
-
-        // Hitung total stok
-        $collection = $grouped->map(function ($rows) use ($ambilStatus) {
-            $rows = collect($rows);
-            return [
-                'status'       => $ambilStatus((string) $rows->first()['kode_barang']),
-                'kode_barang'  => $rows->first()['kode_barang'],
-                'nama_barang'  => $rows->first()['nama_barang'],
-                'harga_dasar'  => $rows->first()['harga_dasar'],
-                'stok_minimum' => $rows->first()['stok_minimum'] ?? 0,
-                'total_masuk'  => $rows->where('jenis', 'Masuk')->sum('jumlah'),
-                'total_keluar' => $rows->where('jenis', 'Keluar')->sum('jumlah'),
-                'stok_akhir'   => $rows->where('jenis', 'Masuk')->sum('jumlah') - $rows->where('jenis', 'Keluar')->sum('jumlah'),
-                'lokasi'       => $rows->first()['lokasi'],
-                'kondisi'      => $rows->first()['kondisi'],
-                'username'     => $rows->first()['username'],
-                'terakhir_input' => $rows->max('waktu'),
-            ];
-        });
-
-
-
-
-        // Batas Rendah (ROP) per barang dari threshold adaptif, untuk teks "/ batas X"
-        // di sebelah angka stok (menggantikan "/ min. X" dari stok_minimum manual).
-        $batasRendah = DB::table('stock_thresholds')
-            ->whereIn('item_id', $collection->pluck('kode_barang')->unique()->all())
-            ->pluck('low_threshold', 'item_id');
-        $collection = $collection->map(function ($item) use ($batasRendah) {
-            $item['batas_rendah'] = (float) ($batasRendah[$item['kode_barang']] ?? 0);
-            return $item;
-        });
+        // LP-01/LA1/LS5: data stok dari satu service (sama dengan PDF & Excel). Semua produk tampil,
+        // termasuk yang berstok 0 dan belum pernah bertransaksi; status dari threshold adaptif.
+        $collection = app(\App\Services\LaporanStokService::class)->bangun((int) $userId, $nama, $kode, $lokasi);
 
         // Sorting
         $collection = $collection->sortBy(function ($item) use ($sortBy) {
@@ -170,8 +57,10 @@ class LaporanController extends Controller
 
 
         // Lokasi unik untuk dropdown filter
-        $lokasiList = $collection->pluck('lokasi')
-            ->unique(fn($lok) => is_array($lok) ? $lok['nama_lokasi'] : $lok)
+        $lokasiList = $collection->filter(fn ($row) => !empty($row['lokasi_id']))
+            ->unique('lokasi_id')
+            ->map(fn ($row) => ['id' => $row['lokasi_id'], 'nama_lokasi' => $row['lokasi']])
+            ->sortBy('nama_lokasi')
             ->values()
             ->all();
 

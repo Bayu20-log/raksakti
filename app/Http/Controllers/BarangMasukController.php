@@ -49,7 +49,21 @@ class BarangMasukController extends Controller
 
     public function create()
     {
+        // BM2: stok saat ini per produk (masuk - keluar), ditampilkan setelah produk dipilih.
+        $masuk  = \Illuminate\Support\Facades\DB::table('barang_masuks')->where('user_id', Auth::id())
+            ->selectRaw('kode_barang, SUM(jumlah) as total')->groupBy('kode_barang')->pluck('total', 'kode_barang');
+        $keluar = \Illuminate\Support\Facades\DB::table('barang_keluars')->where('user_id', Auth::id())
+            ->selectRaw('kode_barang, SUM(jumlah_keluar) as total')->groupBy('kode_barang')->pluck('total', 'kode_barang');
+        $stokPerItem = [];
+        foreach ($masuk as $kode => $total) {
+            $stokPerItem[$kode] = (int) $total - (int) ($keluar[$kode] ?? 0);
+        }
+        foreach ($keluar as $kode => $total) {
+            $stokPerItem[$kode] ??= -(int) $total;
+        }
+
         return view('barangmasuk.create', [
+            'stokPerItem' => $stokPerItem,
             'items' => Item::with('satuan')->where('user_id', Auth::id())->get(),
             'pemasoks' => Pemasok::where('user_id', Auth::id())->get(),
             'lokasis' => Lokasi::where('user_id', Auth::id())->get(),
@@ -66,7 +80,7 @@ class BarangMasukController extends Controller
             'harga_satuan' => ['required', 'numeric', 'min:1', 'not_regex:/^0/'],
             'total_harga' => 'nullable|numeric',
             'tanggal_masuk' => 'required|date',
-            'tanggal_kadaluarsa' => 'required|date|after_or_equal:tanggal_masuk',
+            'tanggal_kadaluarsa' => ['required', 'date', $this->aturanKadaluarsa($request)],
             'id_pemasok' => 'required|exists:pemasoks,id',
             'id_lokasi' => 'required|exists:lokasis,id',
             'id_kondisi' => 'required|exists:kondisis,id',
@@ -132,10 +146,28 @@ class BarangMasukController extends Controller
         }
     }
 
+    /**
+     * BM-10: tanggal kadaluarsa hanya berupa tanggal (kolom database bertipe date, jam tidak
+     * tersimpan), jadi dibandingkan per tanggal: tidak boleh sebelum tanggal masuk.
+     */
+    private function aturanKadaluarsa(Request $request): \Closure
+    {
+        return function (string $atribut, $nilai, \Closure $gagal) use ($request) {
+            $masuk = substr((string) $request->tanggal_masuk, 0, 10);
+            $kadaluarsa = substr((string) $nilai, 0, 10);
+
+            if ($masuk !== '' && $kadaluarsa !== '' && $kadaluarsa < $masuk) {
+                $gagal('Tanggal kadaluarsa tidak boleh sebelum tanggal masuk.');
+            }
+        };
+    }
+
     /** Pesan validasi (Bahasa Indonesia) untuk form barang masuk. */
     private function pesanValidasi(): array
     {
         return [
+            'kode_barang.required'   => 'Produk wajib dipilih.',
+            'kode_barang.exists'     => 'Produk yang dipilih tidak valid.',
             'jumlah.required'        => 'Jumlah wajib diisi.',
             'jumlah.integer'         => 'Jumlah harus berupa bilangan bulat.',
             'jumlah.min'             => 'Jumlah tidak boleh kurang dari 1.',
@@ -143,6 +175,17 @@ class BarangMasukController extends Controller
             'harga_satuan.numeric'   => 'Harga beli harus berupa angka.',
             'harga_satuan.min'       => 'Harga beli minimal adalah 1.',
             'harga_satuan.not_regex' => 'Harga beli tidak boleh 0 atau diawali dengan angka 0.',
+            'tanggal_masuk.required' => 'Tanggal masuk wajib diisi.',
+            'tanggal_masuk.date'     => 'Tanggal masuk tidak valid.',
+            'tanggal_kadaluarsa.required' => 'Tanggal kadaluarsa wajib diisi.',
+            'tanggal_kadaluarsa.date'     => 'Tanggal kadaluarsa tidak valid.',
+            'id_pemasok.required'    => 'Pemasok wajib dipilih.',
+            'id_pemasok.exists'      => 'Pemasok yang dipilih tidak valid.',
+            'id_lokasi.required'     => 'Lokasi wajib dipilih.',
+            'id_lokasi.exists'       => 'Lokasi yang dipilih tidak valid.',
+            'id_kondisi.required'    => 'Kondisi wajib dipilih.',
+            'id_kondisi.exists'      => 'Kondisi yang dipilih tidak valid.',
+            'catatan.max'            => 'Catatan maksimal 1.000 karakter.',
         ];
     }
 
@@ -164,7 +207,7 @@ class BarangMasukController extends Controller
             'jumlah' => 'required|integer|min:1',
             'harga_satuan' => ['required', 'numeric', 'min:1', 'not_regex:/^0/'],
             'tanggal_masuk' => 'required|date',
-            'tanggal_kadaluarsa' => 'required|date|after_or_equal:tanggal_masuk',
+            'tanggal_kadaluarsa' => ['required', 'date', $this->aturanKadaluarsa($request)],
             'id_pemasok' => 'required|exists:pemasoks,id',
             'id_lokasi' => 'required|exists:lokasis,id',
             'id_kondisi' => 'required|exists:kondisis,id',

@@ -66,7 +66,7 @@
     </div>
     <!-- END KOP SURAT -->
 
-    <h2>Laporan Omzet Barang</h2>
+    <h2>Laporan Estimasi Omzet Penjualan</h2>
     <p class="periode">Periode Transaksi: <strong>{{ $tanggalAwal }}</strong> s/d <strong>{{ $tanggalAkhir }}</strong></p>
 
     <table class="table-data">
@@ -78,7 +78,10 @@
                 <th>Kondisi</th>
                 <th>Jumlah Keluar</th>
                 <th>Harga Jual</th>
-                <th>Omzet Item</th>
+                <th>Est. Omzet</th>
+                <th>HPP</th>
+                <th>Laba</th>
+                <th>Margin</th>
             </tr>
         </thead>
         <tbody>
@@ -91,14 +94,25 @@
                     <td>{{ $row['jumlah_keluar'] }}</td>
                     <td>Rp {{ number_format($row['harga_jual'], 0, ',', '.') }}</td>
                     <td style="font-weight: bold; color: #f97316;">Rp {{ number_format($row['omzet_item'], 0, ',', '.') }}</td>
+                    <td>Rp {{ number_format($row['hpp'], 0, ',', '.') }}</td>
+                    <td style="font-weight: bold;">Rp {{ number_format($row['laba'], 0, ',', '.') }}</td>
+                    <td>{{ number_format($row['margin'], 1, ',', '.') }}%</td>
                 </tr>
             @endforeach
             <tr class="total-row">
-                <td colspan="6" style="text-align: right; padding-right: 15px;">Total Omzet Penjualan</td>
-                <td style="color: #f97316;">Rp {{ number_format($total_omzet, 0, ',', '.') }}</td>
+                <td colspan="6" style="text-align: right; padding-right: 15px;">Total Estimasi</td>
+                <td style="color: #f97316;">Rp {{ number_format($total['omzet'], 0, ',', '.') }}</td>
+                <td>Rp {{ number_format($total['hpp'], 0, ',', '.') }}</td>
+                <td>Rp {{ number_format($total['laba'], 0, ',', '.') }}</td>
+                <td>{{ number_format($total['margin'], 1, ',', '.') }}%</td>
             </tr>
         </tbody>
     </table>
+
+    <p style="font-size: 8pt; color: #555; margin-top: 8px;">
+        Catatan: ini estimasi nilai penjualan (jumlah keluar &times; harga jual, laba = omzet &minus; HPP berdasarkan harga dasar produk).
+        Belum terhubung dengan data kasir (POS).
+    </p>
 
     <div class="filters">
         <strong>Filter Diterapkan:</strong>

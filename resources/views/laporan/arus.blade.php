@@ -116,7 +116,7 @@
             'harga_dasar'   => 'Harga Dasar',
             'jumlah_masuk'  => 'Jml Masuk',
             'jumlah_keluar' => 'Jml Keluar',
-            'total_barang'  => 'Total Barang',
+            'total_barang'  => 'Saldo',
             'lokasi'        => 'Lokasi',
             'pihak'         => 'Pihak'
         ];
@@ -156,8 +156,8 @@
                         <td class="fw-medium text-secondary">{{ $kode }}</td>
                         <td class="fw-bold text-dark">{{ $row['nama_barang'] }}</td>
                         <td>Rp {{ number_format($row['harga_dasar'], 0, ',', '.') }}</td>
-                        <td class="text-green-bright fw-bold">+{{ $row['jumlah_masuk'] }}</td>
-                        <td class="text-danger fw-bold">-{{ $row['jumlah_keluar'] }}</td>
+                        <td class="text-green-bright fw-bold">{{ $row['jumlah_masuk'] > 0 ? '+' . $row['jumlah_masuk'] : '' }}</td>
+                        <td class="text-danger fw-bold">{{ $row['jumlah_keluar'] > 0 ? '-' . $row['jumlah_keluar'] : '' }}</td>
                         <td>
                             <span class="badge {{ $row['total_barang'] >= 0 ? 'bg-green-bright' : 'bg-danger' }} px-3 py-2 rounded-pill fs-6">
                                 {{ $row['total_barang'] }}
@@ -196,14 +196,14 @@
                 <div class="rcard-stats">
                     <div>
                         <div class="stat-label">Masuk</div>
-                        <div class="stat-value text-green-bright">+{{ $row['jumlah_masuk'] }}</div>
+                        <div class="stat-value text-green-bright">{{ $row['jumlah_masuk'] > 0 ? '+' . $row['jumlah_masuk'] : '-' }}</div>
                     </div>
                     <div>
                         <div class="stat-label">Keluar</div>
-                        <div class="stat-value text-danger">-{{ $row['jumlah_keluar'] }}</div>
+                        <div class="stat-value text-danger">{{ $row['jumlah_keluar'] > 0 ? '-' . $row['jumlah_keluar'] : '-' }}</div>
                     </div>
                     <div>
-                        <div class="stat-label">Total</div>
+                        <div class="stat-label">Saldo</div>
                         <div class="stat-value" style="color:#1e293b;">{{ $row['total_barang'] }}</div>
                     </div>
                 </div>

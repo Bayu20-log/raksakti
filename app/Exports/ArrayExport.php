@@ -24,11 +24,13 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 class ArrayExport implements FromArray, WithHeadings
 {
     protected $data;
+    protected $judulKolom;
 
 
-    public function __construct(array $data)
+    public function __construct(array $data, ?array $judulKolom = null)
     {
         $this->data = $data;
+        $this->judulKolom = $judulKolom;
     }
 
 
@@ -40,6 +42,10 @@ class ArrayExport implements FromArray, WithHeadings
 
    public function headings(): array
     {
+        if ($this->judulKolom !== null) {
+            return $this->judulKolom;
+        }
+
         return [
             'Kode Barang',
             'Nama Barang',

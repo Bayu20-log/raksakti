@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Schema;
 class FefoService
 {
     /** Jenis barang keluar (kolom catatan) yang BOLEH mengambil batch yang sudah kadaluarsa */
-    public const JENIS_PEMUSNAHAN = ['Penghapusan', 'Retur'];
+    public const JENIS_PEMUSNAHAN = ['Penghapusan', 'Retur', 'Koreksi Pencatatan'];
 
     /** Form barang keluar memberi info "segera kadaluarsa" mulai sekian hari sebelum tanggal kadaluarsa */
     public const HARI_INFO_SEGERA_KADALUARSA = 30;

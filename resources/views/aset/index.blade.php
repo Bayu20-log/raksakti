@@ -30,7 +30,7 @@
 
 <div class="container-laporan mb-5">     
     <div class="header">         
-        <h4 class="fw-bold" style="color: #1e293b;">Total Aset</h4>     
+        <h4 class="fw-bold" style="color: #1e293b;">Nilai Persediaan</h4>     
     </div>     
     
     {{-- Search bar + tombol filter --}}     
@@ -109,13 +109,26 @@
         </div>
     </div>
 
-    {{-- Ringkasan Total Aset --}}
-    @if($grouped->count() > 0)
-    <div class="report-summary-card mb-4">
-        <div class="rsc-label">Total Keseluruhan Aset</div>
-        <div class="rsc-value">Rp {{ number_format($totalAset, 0, ',', '.') }}</div>
+    @if($ditukar)
+        <div class="alert alert-warning py-2" role="alert">Tanggal mulai lebih besar dari tanggal selesai, jadi keduanya ditukar otomatis.</div>
+    @endif
+
+    {{-- AS1/AS3: nilai persediaan layak pakai dipisah dari stok kadaluarsa/rusak yang harus dihapusbukukan --}}
+    @if($grouped->count() > 0 || $nilaiHapusbuku > 0)
+    <div class="report-summary-card mb-3">
+        <div class="rsc-label">Nilai Persediaan (stok layak pakai)</div>
+        <div class="rsc-value">Rp {{ number_format($nilaiPersediaan, 0, ',', '.') }}</div>
+    </div>
+    <div class="report-summary-card mb-3" style="background: #fff; border: 1px solid #fecaca;">
+        <div class="rsc-label" style="color: #b91c1c;">Perlu dihapusbukukan (kadaluarsa / rusak)</div>
+        <div class="rsc-value" style="color: #b91c1c;">Rp {{ number_format($nilaiHapusbuku, 0, ',', '.') }}</div>
     </div>
     @endif
+    <div class="alert alert-light border py-2 mb-4" style="font-size: 0.88em;">
+        <strong>Cara menghitung:</strong> nilai tiap baris = Stok Akhir &times; Harga Beli, dengan Harga Beli berupa rata-rata tertimbang
+        (nilai pembelian batch &divide; stok) dari batch yang masih tersisa. Stok yang diambil lebih dulu adalah batch yang paling cepat kadaluarsa (FEFO).
+        Baris berkondisi Kadaluarsa atau Rusak tidak dihitung sebagai persediaan layak pakai.
+    </div>
 
     {{-- ================= TAMPILAN DESKTOP (tabel) ================= --}}
     <div class="table-wrapper desktop-table-wrapper">         
@@ -173,7 +186,7 @@
                         <td>{{ $row['lokasi'] }}</td>                         
                         <td><span class="mc-badge {{ ['Baik' => 'aman', 'Segera Kadaluarsa' => 'rendah', 'Kadaluarsa' => 'kritis'][$row['kondisi']] ?? 'habis' }}">{{ $row['kondisi'] }}</span></td>                         
                       <td><span class="badge px-3 py-2 rounded-pill fs-6" style="background-color: {{ $warnaStatusStok[$statusPerNama[$row['nama_barang']] ?? ''] ?? '#64748b' }}; color: #ffffff;">{{ $row['stok_akhir'] }}</span></td>                         
-                        <td>Rp {{ number_format($row['harga_beli'], 0, ',', '.') }}</td>                         
+                        <td>Rp {{ number_format($row['harga_beli'], fmod($row['harga_beli'], 1) == 0 ? 0 : 2, ',', '.') }}</td>                         
                         <td class="fw-bold text-dark">Rp {{ number_format($row['jumlah_aset'], 0, ',', '.') }}</td>                     
                     </tr>                 
                 @empty                     
@@ -200,7 +213,7 @@
                     </div>
                     <div>
                         <div class="stat-label">Harga Beli</div>
-                        <div class="stat-value" style="color:#1e293b; font-size:13.5px;">Rp {{ number_format($row['harga_beli'], 0, ',', '.') }}</div>
+                        <div class="stat-value" style="color:#1e293b; font-size:13.5px;">Rp {{ number_format($row['harga_beli'], fmod($row['harga_beli'], 1) == 0 ? 0 : 2, ',', '.') }}</div>
                     </div>
                     <div>
                         <div class="stat-label">Jumlah Aset</div>

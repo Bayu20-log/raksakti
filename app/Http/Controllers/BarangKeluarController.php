@@ -13,7 +13,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 class BarangKeluarController extends Controller
 {
     /** [Tambahan FEFO] Jenis barang keluar yang boleh mengambil barang kadaluarsa */
-    private const CATATAN_PEMUSNAHAN = ['Penghapusan', 'Retur'];
+    private const CATATAN_PEMUSNAHAN = ['Penghapusan', 'Retur', 'Koreksi Pencatatan'];
 
     public function index(Request $request)
     {

@@ -104,7 +104,7 @@
                         <td>{{ number_format($bm->harga_satuan, 0, ',', '.') }}</td>
                         <td class="fw-bold">{{ number_format($bm->total_harga, 0, ',', '.') }}</td>
                         <td>{{ \Carbon\Carbon::parse($bm->tanggal_masuk)->format('d-m-Y H:i') }}</td>
-                        <td>{{ \Carbon\Carbon::parse($bm->tanggal_kadaluarsa)->format('d-m-Y H:i') }}</td>
+                        <td>{{ \Carbon\Carbon::parse($bm->tanggal_kadaluarsa)->format('d-m-Y') }}</td>
                         <td>{{ $bm->pemasok->nama_pemasok ?? '-' }}</td>
                         <td>{{ $bm->lokasi->nama_lokasi ?? '-' }}</td>
                         <td>{{ $bm->kondisi->nama_kondisi ?? '-' }}</td>
@@ -122,7 +122,13 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="14" class="text-center py-5 text-muted fw-medium"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="mb-2" style="color: #cbd5e1;" viewBox="0 0 16 16"><path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h3.982a2 2 0 0 1 1.992 2.181l-.637 7A2 2 0 0 1 13.174 14H2.826a2 2 0 0 1-1.991-1.819l-.637-7a1.99 1.99 0 0 1 .342-1.31zM2.19 4a1 1 0 0 0-.996 1.09l.637 7a1 1 0 0 0 .995.91h10.348a1 1 0 0 0 .995-.91l.637-7A1 1 0 0 0 13.81 4H2.19zm4.69-1.707A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981l.006.139C1.72 3.042 1.95 3 2.19 3h5.396l-.707-.707z"/></svg><br>Data transaksi masuk belum tersedia.</td>
+                        <td colspan="14" class="text-center py-5 text-muted fw-medium"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="mb-2" style="color: #cbd5e1;" viewBox="0 0 16 16"><path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h3.982a2 2 0 0 1 1.992 2.181l-.637 7A2 2 0 0 1 13.174 14H2.826a2 2 0 0 1-1.991-1.819l-.637-7a1.99 1.99 0 0 1 .342-1.31zM2.19 4a1 1 0 0 0-.996 1.09l.637 7a1 1 0 0 0 .995.91h10.348a1 1 0 0 0 .995-.91l.637-7A1 1 0 0 0 13.81 4H2.19zm4.69-1.707A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981l.006.139C1.72 3.042 1.95 3 2.19 3h5.396l-.707-.707z"/></svg><br>@if(request()->filled('search'))
+                            Data tidak ditemukan untuk kata kunci &ldquo;{{ request('search') }}&rdquo;.
+                        @elseif(request()->filled('lokasi'))
+                            Data tidak ditemukan untuk lokasi yang dipilih.
+                        @else
+                            Data transaksi masuk belum tersedia.
+                        @endif</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -161,7 +167,13 @@
         @empty
             <div class="text-center py-5 text-muted fw-medium">
                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="mb-2" style="color: #cbd5e1;" viewBox="0 0 16 16"><path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h3.982a2 2 0 0 1 1.992 2.181l-.637 7A2 2 0 0 1 13.174 14H2.826a2 2 0 0 1-1.991-1.819l-.637-7a1.99 1.99 0 0 1 .342-1.31zM2.19 4a1 1 0 0 0-.996 1.09l.637 7a1 1 0 0 0 .995.91h10.348a1 1 0 0 0 .995-.91l.637-7A1 1 0 0 0 13.81 4H2.19zm4.69-1.707A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981l.006.139C1.72 3.042 1.95 3 2.19 3h5.396l-.707-.707z"/></svg><br>
-                Data transaksi masuk belum tersedia.
+                @if(request()->filled('search'))
+                            Data tidak ditemukan untuk kata kunci &ldquo;{{ request('search') }}&rdquo;.
+                        @elseif(request()->filled('lokasi'))
+                            Data tidak ditemukan untuk lokasi yang dipilih.
+                        @else
+                            Data transaksi masuk belum tersedia.
+                        @endif
             </div>
         @endforelse
     </div>

@@ -44,6 +44,14 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
+    | Halaman error rinci (query SQL, path folder, stack trace) hanya muncul kalau
+    | APP_SHOW_DEBUG_PAGE=true di .env. Di server produksi biarkan false/tidak diisi,
+    | meskipun APP_DEBUG masih true, supaya detail teknis tidak bocor ke pengunjung.
+    */
+
+    'show_debug_page' => (bool) env('APP_SHOW_DEBUG_PAGE', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------

@@ -121,6 +121,42 @@
                 color: #ea580c;
                 transform: scale(1.1);
         }
+        /* HM2: ikon info berupa tombol sungguhan supaya bisa difokus & ditekan dengan keyboard */
+        .info-btn {
+                background: none;
+                border: 0;
+                padding: 2px;
+                line-height: 1;
+                border-radius: 8px;
+        }
+        .info-btn:focus-visible {
+                outline: 2px solid #f97316;
+                outline-offset: 2px;
+        }
+
+        /* HM1: ringkasan hari ini */
+        .ringkasan-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+        }
+        .ringkasan-item {
+                display: block;
+                text-decoration: none;
+                color: #1e293b;
+                border: 1px solid #e2e8f0;
+                border-radius: 14px;
+                padding: 14px 16px;
+                background: #fff;
+                transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        a.ringkasan-item:hover { border-color: #f97316; box-shadow: 0 4px 10px rgba(249, 115, 22, 0.12); color: #1e293b; }
+        .ringkasan-angka { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+        .ringkasan-label { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+        .ringkasan-item.perhatian .ringkasan-angka { color: #dc2626; }
+        @media (min-width: 768px) {
+                .ringkasan-grid { grid-template-columns: repeat(4, 1fr); }
+        }
 
         /* Grid ikon di HP: jumlah kolom menyesuaikan lebar kontainer (umumnya 4),
            sehingga ikon tidak pernah keluar dari kotak walau layarnya sangat sempit */
@@ -267,13 +303,48 @@
                 <i class="bi bi-bar-chart-fill banner-icon-bg"></i>
         </a>
 
-        <!-- Kategori 1: TRANSAKSI & PRODUK -->
+        @isset($ringkasan)
+        <!-- Ringkasan hari ini (HM1) -->
+        <div id="tour-ringkasan" class="category-wrapper">
+                <div class="section-title">
+                        <div><i class="bi bi-calendar-check text-orange me-2 fs-5"></i> Ringkasan Hari Ini</div>
+                </div>
+                <div class="ringkasan-grid">
+                        <a href="{{ route('barang-masuk.index') }}" class="ringkasan-item">
+                                <div class="ringkasan-angka">{{ number_format($ringkasan['transaksi_masuk'], 0, ',', '.') }}</div>
+                                <div class="ringkasan-label">Transaksi barang masuk</div>
+                        </a>
+                        <a href="{{ route('barang-keluar.index') }}" class="ringkasan-item">
+                                <div class="ringkasan-angka">{{ number_format($ringkasan['transaksi_keluar'], 0, ',', '.') }}</div>
+                                <div class="ringkasan-label">Transaksi barang keluar</div>
+                        </a>
+                        <a href="{{ route('laporan', ['filter' => 'perlu_tindakan']) }}" class="ringkasan-item {{ $ringkasan['perlu_tindakan'] > 0 ? 'perhatian' : '' }}">
+                                <div class="ringkasan-angka">{{ number_format($ringkasan['perlu_tindakan'], 0, ',', '.') }}</div>
+                                <div class="ringkasan-label">Barang perlu tindakan ({{ number_format($ringkasan['stok_habis'], 0, ',', '.') }} habis)</div>
+                        </a>
+                        <a href="{{ route('dashboard.gudang') }}" class="ringkasan-item {{ $ringkasan['batch_kadaluarsa'] > 0 ? 'perhatian' : '' }}">
+                                <div class="ringkasan-angka">{{ number_format($ringkasan['batch_kadaluarsa'], 0, ',', '.') }}</div>
+                                <div class="ringkasan-label">Batch sudah kadaluarsa</div>
+                        </a>
+                </div>
+        </div>
+        @endisset
+
+        <!-- Kategori 1: BARANG (Daftar Produk + transaksi masuk/keluar, sama dengan menu "Barang" di navbar) -->
         <div id="tour-transaksi" class="category-wrapper">
                 <div class="section-title">
-                        <div><i class="bi bi-box-seam text-orange me-2 fs-5"></i> Transaksi & Produk</div>
-                        <i class="bi bi-info-circle info-icon fs-5" onclick="showInfo('transaksi')" title="Info Kontainer"></i>
+                        <div><i class="bi bi-box-seam text-orange me-2 fs-5"></i> Barang</div>
+                        <button type="button" class="info-btn info-icon" onclick="showInfo('transaksi')" aria-label="Info tentang bagian Barang" title="Info Barang"><i class="bi bi-info-circle fs-5" aria-hidden="true"></i></button>
                 </div>
                 <div class="grid-container">
+                        <a href="{{ route('item.index') }}" class="grid-item">
+                                <div class="icon-box blue"><i class="bi bi-boxes"></i></div>
+                                <span class="icon-text">Daftar Produk</span>
+                        </a>
+                        <a href="{{ route('item.create') }}" class="grid-item">
+                                <div class="icon-box orange"><i class="bi bi-plus-square"></i></div>
+                                <span class="icon-text">Tambah Produk</span>
+                        </a>
                         <a href="{{ route('barang-masuk.index') }}" class="grid-item">
                                 <div class="icon-box blue"><i class="bi bi-journal-arrow-down"></i></div>
                                 <span class="icon-text">Barang Masuk</span>
@@ -297,20 +368,12 @@
         <div id="tour-master" class="category-wrapper">
                 <div class="section-title">
                         <div><i class="bi bi-database-fill text-blue me-2 fs-5"></i> Master Data</div>
-                        <i class="bi bi-info-circle info-icon fs-5" onclick="showInfo('master')" title="Info Kontainer"></i>
+                        <button type="button" class="info-btn info-icon" onclick="showInfo('master')" aria-label="Info tentang bagian Master Data" title="Info Master Data"><i class="bi bi-info-circle fs-5" aria-hidden="true"></i></button>
                 </div>
                 <div class="grid-container">
-                        <a href="{{ route('item.create') }}" class="grid-item">
-                                <div class="icon-box orange"><i class="bi bi-plus-square"></i></div>
-                                <span class="icon-text">Tambah Produk</span>
-                        </a>
-                        <a href="{{ route('item.index') }}" class="grid-item">
-                                <div class="icon-box blue"><i class="bi bi-boxes"></i></div>
-                                <span class="icon-text">Daftar Produk</span>
-                        </a>
-                        <a href="{{ route('pemasok.index') }}" class="grid-item">
-                                <div class="icon-box"><i class="bi bi-truck"></i></div>
-                                <span class="icon-text">Pemasok</span>
+                        <a href="{{ route('kondisi.index') }}" class="grid-item">
+                                <div class="icon-box"><i class="bi bi-clipboard2-check"></i></div>
+                                <span class="icon-text">Kondisi Barang</span>
                         </a>
                         <a href="{{ route('lokasi.index') }}" class="grid-item">
                                 <div class="icon-box"><i class="bi bi-shop"></i></div>
@@ -324,9 +387,9 @@
                                 <div class="icon-box"><i class="bi bi-rulers"></i></div>
                                 <span class="icon-text">Satuan</span>
                         </a>
-                        <a href="{{ route('kondisi.index') }}" class="grid-item">
-                                <div class="icon-box"><i class="bi bi-clipboard2-check"></i></div>
-                                <span class="icon-text">Kondisi</span>
+                        <a href="{{ route('pemasok.index') }}" class="grid-item">
+                                <div class="icon-box"><i class="bi bi-truck"></i></div>
+                                <span class="icon-text">Pemasok</span>
                         </a>
                 </div>
         </div>
@@ -335,7 +398,7 @@
         <div id="tour-laporan" class="category-wrapper">
                 <div class="section-title">
                         <div><i class="bi bi-file-earmark-bar-graph-fill text-teal me-2 fs-5"></i> Laporan</div>
-                        <i class="bi bi-info-circle info-icon fs-5" onclick="showInfo('laporan')" title="Info Kontainer"></i>
+                        <button type="button" class="info-btn info-icon" onclick="showInfo('laporan')" aria-label="Info tentang bagian Laporan" title="Info Laporan"><i class="bi bi-info-circle fs-5" aria-hidden="true"></i></button>
                 </div>
                 <div class="grid-container">
                         <a href="{{ route('laporan') }}" class="grid-item">
@@ -361,7 +424,7 @@
         <div id="tour-tambahan" class="category-wrapper">
                 <div class="section-title">
                         <div><i class="bi bi-grid-fill text-purple me-2 fs-5"></i> Fitur Tambahan</div>
-                        <i class="bi bi-info-circle info-icon fs-5" onclick="showInfo('tambahan')" title="Info Kontainer"></i>
+                        <button type="button" class="info-btn info-icon" onclick="showInfo('tambahan')" aria-label="Info tentang bagian Fitur Tambahan" title="Info Fitur Tambahan"><i class="bi bi-info-circle fs-5" aria-hidden="true"></i></button>
                 </div>
                 <div class="grid-container">
                         <a href="{{ url('/notifications') }}" class="grid-item">
@@ -406,8 +469,8 @@ document.addEventListener('DOMContentLoaded', function() {
             {
                 element: '#tour-transaksi',
                 popover: {
-                    title: 'Akses Cepat Transaksi',
-                    description: 'Semua menu untuk menambah dan mengecek barang masuk atau keluar terpusat di sini.',
+                    title: 'Akses Cepat Barang',
+                    description: 'Daftar produk serta menu untuk menambah dan mengecek barang masuk atau keluar terpusat di sini.',
                     side: "top",
                     align: 'start'
                 }
@@ -416,7 +479,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 element: '#tour-master',
                 popover: {
                     title: 'Kelola Master Data',
-                    description: 'Pusat pengaturan seluruh data inti, mulai dari daftar produk, kategori, pemasok, lokasi gudang, hingga satuan barang.',
+                    description: 'Pusat pengaturan data pendukung: kondisi barang, lokasi gudang, kategori, satuan, dan pemasok.',
                     side: "top",
                     align: 'start'
                 }
@@ -457,12 +520,12 @@ document.addEventListener('DOMContentLoaded', function() {
         if (section === 'transaksi') {
             stepConfig = {
                 element: '#tour-transaksi',
-                popover: { title: 'Akses Cepat Transaksi', description: 'Semua menu untuk menambah dan mengecek barang masuk atau keluar terpusat di sini.', side: "top", align: 'start' }
+                popover: { title: 'Akses Cepat Barang', description: 'Daftar produk serta menu untuk menambah dan mengecek barang masuk atau keluar terpusat di sini.', side: "top", align: 'start' }
             };
         } else if (section === 'master') {
             stepConfig = {
                 element: '#tour-master',
-                popover: { title: 'Kelola Master Data', description: 'Pusat pengaturan seluruh data inti, mulai dari daftar produk, kategori, pemasok, lokasi gudang, hingga satuan barang.', side: "top", align: 'start' }
+                popover: { title: 'Kelola Master Data', description: 'Pusat pengaturan data pendukung: kondisi barang, lokasi gudang, kategori, satuan, dan pemasok.', side: "top", align: 'start' }
             };
         } else if (section === 'laporan') {
             stepConfig = {

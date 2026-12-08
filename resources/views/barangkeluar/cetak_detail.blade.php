@@ -80,7 +80,7 @@
         <tr><th>Lokasi Asal</th><td>{{ $barangKeluar->lokasi->nama_lokasi ?? '-' }}</td></tr>
         <tr><th>Penerima</th><td>{{ $barangKeluar->penerima ?? '-' }}</td></tr>
         <tr><th>Tujuan Pengiriman</th><td>{{ $barangKeluar->lokasi_tujuan ?? '-' }}</td></tr>
-        <tr><th>Petugas Pencatat</th><td>{{ $barangKeluar->user->name ?? $barangKeluar->user->username ?? '-' }}</td></tr>
+        <tr><th>Petugas Pencatat</th><td>{{ $barangKeluar->user->username ?? '-' }}</td></tr>
         <tr><th>Catatan</th><td>{{ $barangKeluar->catatan ?? '-' }}</td></tr>
     </table>
 

@@ -115,7 +115,7 @@
     <div class="ttd-container">
         <div class="ttd-box">
             Petugas Gudang,<br>
-            <div class="ttd-name">{{ $barangKeluar->user->name ?? $barangKeluar->user->username ?? '-' }}</div>
+            <div class="ttd-name">{{ $barangKeluar->user->username ?? '-' }}</div>
         </div>
         <div class="ttd-box">
             Pihak Penerima,<br>

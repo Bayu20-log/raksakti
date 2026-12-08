@@ -143,11 +143,12 @@
         $columns = [
             'kode_barang'  => 'Kode Barang',
             'nama_barang'  => 'Nama Barang',
+            'satuan'       => 'Satuan',
             'lokasi'       => 'Lokasi',
+            'kondisi'      => 'Kondisi',
             'total_masuk'  => 'Total Masuk',
             'total_keluar' => 'Total Keluar',
             'stok_akhir'   => 'Stok Akhir',
-            'username'     => 'Username',
         ];
     @endphp
 
@@ -188,15 +189,20 @@
                     <tr>
                         <td class="fw-medium text-secondary">{{ $item['kode_barang'] }}</td>
                         <td class="fw-bold text-dark">{{ $item['nama_barang'] }}</td>
+                        <td>{{ $item['satuan'] }}</td>
                         <td>{{ is_array($item['lokasi']) ? ($item['lokasi']['nama_lokasi'] ?? '-') : $item['lokasi'] }}</td>
+                        <td>{{ $item['kondisi'] }}</td>
                         <td class="text-success fw-bold">+{{ $item['total_masuk'] }}</td>
                         <td class="text-danger fw-bold">-{{ $item['total_keluar'] }}</td>
                         <td>
                             {{ $stokAkhir }}
                             @if($batas > 0)<span class="text-muted" style="font-size:12px;"> / batas {{ $batas }}</span>@endif
+                            {{-- LA1: subtotal produk di semua lokasi, supaya sama dengan Dashboard --}}
+                            @if(($item['jumlah_baris'] ?? 1) > 1)
+                                <div class="text-muted" style="font-size:11.5px;">Total {{ $item['nama_barang'] }}: <strong>{{ $item['stok_total_barang'] }} {{ $item['satuan'] }}</strong> ({{ $item['jumlah_baris'] }} baris)</div>
+                            @endif
                         </td>
                         <td><span class="mc-badge {{ $badgeClass }}">{{ $status }}</span></td>
-                        <td>{{ $item['username'] }}</td>
                         @if($role === 'gudang')
                             <td>
                                 @if($status !== 'AMAN')
@@ -206,7 +212,7 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="text-center py-5 text-muted fw-medium"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="mb-2" style="color: #cbd5e1;" viewBox="0 0 16 16"><path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h3.982a2 2 0 0 1 1.992 2.181l-.637 7A2 2 0 0 1 13.174 14H2.826a2 2 0 0 1-1.991-1.819l-.637-7a1.99 1.99 0 0 1 .342-1.31zM2.19 4a1 1 0 0 0-.996 1.09l.637 7a1 1 0 0 0 .995.91h10.348a1 1 0 0 0 .995-.91l.637-7A1 1 0 0 0 13.81 4H2.19zm4.69-1.707A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981l.006.139C1.72 3.042 1.95 3 2.19 3h5.396l-.707-.707z"/></svg><br>Data laporan stok belum tersedia.</td></tr>
+                    <tr><td colspan="10" class="text-center py-5 text-muted fw-medium"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="mb-2" style="color: #cbd5e1;" viewBox="0 0 16 16"><path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h3.982a2 2 0 0 1 1.992 2.181l-.637 7A2 2 0 0 1 13.174 14H2.826a2 2 0 0 1-1.991-1.819l-.637-7a1.99 1.99 0 0 1 .342-1.31zM2.19 4a1 1 0 0 0-.996 1.09l.637 7a1 1 0 0 0 .995.91h10.348a1 1 0 0 0 .995-.91l.637-7A1 1 0 0 0 13.81 4H2.19zm4.69-1.707A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981l.006.139C1.72 3.042 1.95 3 2.19 3h5.396l-.707-.707z"/></svg><br>Data laporan stok belum tersedia.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -228,7 +234,7 @@
                     <span class="rcard-title">{{ $item['nama_barang'] }}</span>
                     <span class="mc-badge {{ $badgeClass }}">{{ $status }}</span>
                 </div>
-                <div class="rcard-sub">{{ $item['kode_barang'] }} &middot; {{ $namaLokasi }}</div>
+                <div class="rcard-sub">{{ $item['kode_barang'] }} &middot; {{ $namaLokasi }} &middot; {{ $item['kondisi'] }} &middot; {{ $item['satuan'] }}</div>
                 <div class="rcard-divider"></div>
                 <div class="rcard-stats">
                     <div>
@@ -242,6 +248,9 @@
                     <div>
                         <div class="stat-label">Stok Akhir</div>
                         <div class="stat-value" style="color:#1e293b;">{{ $stokAkhir }}@if($batas > 0)<span class="stat-sub"> / batas {{ $batas }}</span>@endif</div>
+                        @if(($item['jumlah_baris'] ?? 1) > 1)
+                            <div class="stat-sub">Total semua lokasi: {{ $item['stok_total_barang'] }} {{ $item['satuan'] }}</div>
+                        @endif
                     </div>
                 </div>
                 @if($status !== 'AMAN' && $role === 'gudang')
