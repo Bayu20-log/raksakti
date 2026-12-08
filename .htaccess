@@ -1,0 +1,16 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Buang /public dari URL kalau diketik langsung oleh browser
+    RewriteCond %{THE_REQUEST} \s/public(?:[/?\s])
+    RewriteCond %{HTTPS} =on [OR]
+    RewriteCond %{HTTP:X-Forwarded-Proto} =https
+    RewriteRule ^public/?(.*)$ https://%{HTTP_HOST}/$1 [R=308,L]
+
+    RewriteCond %{THE_REQUEST} \s/public(?:[/?\s])
+    RewriteRule ^public/?(.*)$ /$1 [R=308,L]
+
+    # Kirim semua request lain ke folder public (internal, tanpa redirect)
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
